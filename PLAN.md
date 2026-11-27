@@ -105,8 +105,9 @@ Also seen: the refusal detector misses refusals the model words in its own way (
 - [x] Hybrid search code: BM25 (`rank_bm25`) + vector, merged with RRF (`RAG_RETRIEVAL=hybrid`)
 - [x] Reranking code: 40 candidates → `cross-encoder/ms-marco-MiniLM-L6-v2` (about 90 MB, Apache 2.0) → top 5 (`RAG_RERANK=true`)
 - [x] Retrieval-only comparison of all 4 setups (in `eval/results.md`)
-- [ ] **Full eval run: hybrid** ← RESUME HERE (was interrupted by a shutdown, nothing saved)
-- [ ] Full eval run: hybrid + rerank
+- [x] Full eval run: hybrid → **KEPT** (now the default in `.env`). Against the baseline: recall@5 94→97%, MRR 0.78→0.83,
+      judge 91→94%, wrong refusals 3→0%, citations valid 100→97% (one bad answer), +3 s per answer
+- [ ] **Full eval run: hybrid + rerank** ← RESUME HERE (interrupted by a shutdown)
 - [x] Contextual retrieval code (`RAG_CONTEXTUAL=true`, own collection `docs_ctx`, cached in `.cache/contexts.json`)
 - [ ] Time contextual retrieval: `.\.venv\Scripts\rag.exe time-context data/sample`, tell me the estimate, ask before the full run
 - [ ] Model comparison (ask before downloading). Options checked on ollama.com 2026-11-27:
@@ -116,7 +117,6 @@ Also seen: the refusal detector misses refusals the model words in its own way (
 
 **To resume** (each full run takes about 45 min; start it in the background and don't let the laptop sleep):
 ```powershell
-$env:RAG_RETRIEVAL='hybrid'; $env:RAG_RERANK='false'; .\.venv\Scripts\python.exe eval/run_eval.py --label hybrid
 $env:RAG_RETRIEVAL='hybrid'; $env:RAG_RERANK='true';  .\.venv\Scripts\python.exe eval/run_eval.py --label hybrid+rerank
 ```
 Note: each run overwrites `eval/hand_grading.md`. Make the runner write `hand_grading_<label>.md` first.

@@ -7,6 +7,7 @@ grading itself, so check it against the hand grades in `eval/hand_grading.md`.
 | Run | Date | Setup | Recall@5 | MRR | Citations valid | Cites right passage | Refuses unanswerable | Wrongly refuses | Judge: correct | First word (median) | Total (median) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | baseline | 2026-11-27 | qwen3.5:4b, bge-small-en-v1.5, chunk 500, top_k 5 | 94% | 0.78 | 100% | 94% | 100% | 3% | 91% | 53s | 60s |
+| hybrid | 2026-11-27 | qwen3.5:4b, hybrid, chunk 500, top_k 5 | 97% | 0.83 | 97% | 94% | 100% | 0% | 94% | 56s | 64s |
 
 ## Baseline notes (2026-11-27)
 
@@ -26,7 +27,6 @@ grading itself, so check it against the hand grades in `eval/hand_grading.md`.
 Hand-grade `eval/hand_grading.md` yourself to check.
 
 **Speed:** median 53 s to the first word, 60 s total. Reading the ~2,400-token prompt dominates.
-| hybrid | 2026-11-27 | qwen3.5:4b, hybrid, chunk 500, top_k 5 | 97% | 0.83 | 97% | 94% | 100% | 0% | 94% | 56s | 64s |
 
 ## Phase 3: retrieval-only comparison (2026-11-27, no LLM, 33 answerable questions)
 
