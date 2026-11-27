@@ -17,6 +17,9 @@ Windows 11, 16 GB RAM, **no GPU (CPU only)**. Every choice must run well on it.
 
 ## Decisions (already made)
 - Python 3.11+, managed with `uv`; `ruff` for formatting/linting; `pytest` for tests.
+  **On this PC `uv.exe` is blocked from the internet** (Python and curl are not), so for now
+  the virtual env is made with `python -m venv .venv` + `pip install -e . pytest ruff`.
+  `pyproject.toml` stays uv-compatible; switch back if uv gets unblocked.
 - No LangChain/LlamaIndex: plain Python modules, each step easy to read and swap.
 - LLM: local open-weights model served by **Ollama**, called through the `ollama`
   Python library. Model name comes from `.env`, never hard-coded.
@@ -64,19 +67,24 @@ tests/          unit tests for chunking, retrieval, citations
 - [ ] Install the Superpowers plugin (coding kit)
 - [x] Connect to the private GitHub repo and push
 
-## Phase 1 — Baseline RAG
-- [ ] Check Ollama is installed and running; confirm the size of the default model, then pull it
-- [ ] `uv` project skeleton (`pyproject.toml`, `src/rag/`, `rag` CLI entry point), `.env.example`, `config.py`
-- [ ] Add sample documents to `data/sample/` + `SOURCES.md`
-- [ ] `ingest.py`: load PDF/Markdown/text, keep page numbers
-- [ ] Chunking: ~500–800 tokens, small overlap, chunk ids; unit tests
-- [ ] `embed.py`: sentence-transformers embeddings
-- [ ] `store.py`: Qdrant local mode with metadata
-- [ ] `retrieve.py`: top-k vector search
-- [ ] `generate.py`: prompt with numbered chunks, streamed Ollama answer, `num_ctx`, timings
-- [ ] Citation check (cited numbers exist and were retrieved; no citation → flag/refuse); unit tests
-- [ ] CLI: `uv run rag ingest data/sample` and `uv run rag ask "question"`
-- [ ] Manual check: a sample question gets an answer with valid citations; tests pass
+## Phase 1 — Baseline RAG ✅
+- [x] Check Ollama is installed and running; confirm the size of the default model, then pull it
+- [x] Project skeleton (`pyproject.toml`, `src/rag/`, `rag` CLI entry point), `.env.example`, `config.py`
+- [x] Add sample documents to `data/sample/` (sources in `data/SOURCES.md`)
+- [x] `ingest.py`: load PDF/Markdown/text, keep page numbers
+- [x] Chunking: 500 tokens (bge-small's limit is 512), 60 overlap, chunk ids; unit tests
+- [x] `embed.py`: sentence-transformers embeddings (loads offline after first download)
+- [x] `store.py`: Qdrant local mode with metadata; re-ingesting a file replaces its chunks
+- [x] `retrieve.py`: top-k vector search
+- [x] `generate.py`: prompt with numbered chunks, streamed Ollama answer, `num_ctx`, timings
+- [x] Citation check (cited numbers exist and were retrieved; no citation → flag); unit tests
+- [x] CLI: `rag ingest data/sample` and `rag ask "question"`
+- [x] Manual check: sample questions answered with valid page citations; unanswerable one refused; 23 tests pass
+
+**Phase 1 findings (2026-11-27, i7-1185G7, 4 cores):** 3 files → 97 chunks, ingest about 10 s.
+A new question takes about 54 s to the first word and about 74 s in total. Nearly all the wait is the
+model *reading* the ~2,400-token prompt (about 46 tokens/s); writing runs at about 6 tokens/s.
+Ideas to measure in Phase 3: smaller chunks (~300 tokens), top_k 4, text-only `qwen3:4b`.
 
 ## Phase 2 — Measure it
 - [ ] `eval/golden.jsonl`: 25–40 questions from the sample docs, including a few unanswerable ones

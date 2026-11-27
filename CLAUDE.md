@@ -7,6 +7,17 @@ and portfolio project. **The full plan and phase checklists are in `PLAN.md`; re
 - Windows 11, 16 GB RAM, **CPU only (no GPU)**.
 - Give commands for Windows (PowerShell or Git Bash), not macOS/Linux only.
 
+## Running things on this PC
+`uv.exe` can't reach the internet here (blocked locally), so the venv uses pip:
+```powershell
+python -m venv .venv; .\.venv\Scripts\python.exe -m pip install -e . pytest ruff
+.\.venv\Scripts\rag.exe ingest data/sample
+.\.venv\Scripts\rag.exe ask "question"
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\ruff.exe format src tests; .\.venv\Scripts\ruff.exe check src tests
+```
+`git push` only works from the user's own terminal (GitHub sign-in lives there).
+
 ## Summary of decisions
 - Python 3.11+ with `uv`; `ruff`; `pytest`. No LangChain/LlamaIndex: plain modules in `src/rag/`.
 - LLM via Ollama (`ollama` Python lib). The model name comes from `.env`. Default `qwen3.5:4b`,
