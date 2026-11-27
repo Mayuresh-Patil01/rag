@@ -62,7 +62,7 @@ tests/          unit tests for chunking, retrieval, citations
 - [x] Write PLAN.md and CLAUDE.md
 - [ ] Install prerequisites: `uv`, Ollama, (optional) GitHub CLI `gh`
 - [ ] Install the Superpowers plugin (coding kit)
-- [ ] Connect to the private GitHub repo and push
+- [x] Connect to the private GitHub repo and push
 
 ## Phase 1 — Baseline RAG
 - [ ] Check Ollama is installed and running; confirm the size of the default model, then pull it
