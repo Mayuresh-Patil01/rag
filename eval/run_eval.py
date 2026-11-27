@@ -33,7 +33,7 @@ from rag.evaluate import (
 )
 from rag.generate import generate, source_label
 from rag.ingest import Chunk
-from rag.retrieve import retrieve
+from rag.retrieve import build_retriever
 from rag.store import VectorStore
 
 EVAL_DIR = Path(__file__).parent
@@ -59,20 +59,16 @@ def secs(xs: list[float]) -> str:
     return f"{statistics.median(xs):.0f}s" if xs else "n/a"
 
 
+def describe(s) -> str:
+    parts = [s.retrieval + (" (contextual)" if s.contextual else "")]
+    if s.rerank:
+        parts.append(f"rerank {s.rerank_model.split('/')[-1]}")
+    return " + ".join(parts)
+
+
 def check_evidence(store: VectorStore, items) -> list[str]:
     """Every evidence quote must exist in some stored chunk, or the golden set is broken."""
-    chunks: list[Chunk] = []
-    offset = None
-    while True:
-        points, offset = store.client.scroll(
-            store.collection, limit=256, offset=offset, with_payload=True
-        )
-        chunks += [
-            Chunk(p.payload["chunk_id"], p.payload["source"], p.payload["page"], p.payload["text"])
-            for p in points
-        ]
-        if offset is None:
-            break
+    chunks: list[Chunk] = store.all_chunks()
     return [it.id for it in items if it.answerable and not any(is_relevant(c, it) for c in chunks)]
 
 
@@ -90,7 +86,7 @@ def main() -> int:
     s = get_settings()
     items = load_golden(args.golden)[: args.limit]
     embedder = SentenceTransformerEmbedder(s.embed_model)
-    store = VectorStore(s.qdrant_path, s.collection, embedder.dim)
+    store = VectorStore(s.qdrant_path, s.active_collection, embedder.dim)
 
     missing = check_evidence(store, items)
     if missing:
@@ -98,13 +94,22 @@ def main() -> int:
         print("Fix eval/golden.jsonl or re-run `rag ingest data/sample`.")
         return 1
 
+    retriever = build_retriever(embedder, store, s)
     rows = []
     started = time.perf_counter()
     for n, it in enumerate(items, 1):
-        hits = retrieve(it.question, embedder, store, max(SEARCH_DEPTH, s.top_k))
+        t0 = time.perf_counter()
+        hits = retriever.search(it.question, max(SEARCH_DEPTH, s.top_k))
+        search_time = time.perf_counter() - t0
         chunks = [h.chunk for h in hits]
         rank = first_relevant_rank(chunks, it) if it.answerable else None
-        row = {"id": it.id, "question": it.question, "answerable": it.answerable, "rank": rank}
+        row = {
+            "id": it.id,
+            "question": it.question,
+            "answerable": it.answerable,
+            "rank": rank,
+            "search_time": search_time,
+        }
         if not args.retrieval_only:
             ctx = chunks[: s.top_k]
             gen = generate(
@@ -155,7 +160,10 @@ def main() -> int:
     ranks = [r["rank"] for r in ans]
     m = {"recall@5": recall_at_k(ranks, 5), "mrr": mrr(ranks)}
     print(
-        f"\nRetrieval ({len(ans)} answerable questions): recall@5 {pct(m['recall@5'])}, MRR {m['mrr']:.2f}"
+        f"\nRetrieval ({len(ans)} answerable questions, {describe(s)}): "
+        f"recall@1 {pct(recall_at_k(ranks, 1))}, recall@3 {pct(recall_at_k(ranks, 3))}, "
+        f"recall@5 {pct(m['recall@5'])}, MRR {m['mrr']:.2f}, "
+        f"median search time {statistics.median(r['search_time'] for r in rows):.2f}s"
     )
     for r in ans:
         if r["rank"] is None or r["rank"] > 5:
@@ -190,9 +198,7 @@ def main() -> int:
     if any(r["overflow"] for r in rows):
         print("WARNING: some prompts filled num_ctx and may have been cut off")
 
-    setup = (
-        f"{s.llm_model}, {s.embed_model.split('/')[-1]}, chunk {s.chunk_tokens}, top_k {s.top_k}"
-    )
+    setup = f"{s.llm_model}, {describe(s)}, chunk {s.chunk_tokens}, top_k {s.top_k}"
     if not RESULTS.exists():
         RESULTS.write_text(RESULTS_HEADER, encoding="utf-8")
     with RESULTS.open("a", encoding="utf-8") as f:

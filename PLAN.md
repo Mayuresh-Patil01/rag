@@ -102,11 +102,24 @@ Both misses are retrieval misses (rank 6 and 8). Phase 3 should aim to raise **M
 Also seen: the refusal detector misses refusals the model words in its own way ("the documents do not state…").
 
 ## Phase 3 — Improve retrieval (one change at a time, each behind a config switch)
-- [ ] Hybrid search: BM25 (`rank_bm25`) + vector, merged with reciprocal rank fusion → measure
-- [ ] Reranking: 30–50 candidates → local cross-encoder → keep top 5–8 → measure
-- [ ] Contextual retrieval: time it on 20 chunks, report the estimated total time, then (if OK) run → measure
-- [ ] Model comparison: one smaller and one larger local model, quality vs speed → measure
+- [x] Hybrid search code: BM25 (`rank_bm25`) + vector, merged with RRF (`RAG_RETRIEVAL=hybrid`)
+- [x] Reranking code: 40 candidates → `cross-encoder/ms-marco-MiniLM-L6-v2` (about 90 MB, Apache 2.0) → top 5 (`RAG_RERANK=true`)
+- [x] Retrieval-only comparison of all 4 setups (in `eval/results.md`)
+- [ ] **Full eval run: hybrid** ← RESUME HERE (was interrupted by a shutdown, nothing saved)
+- [ ] Full eval run: hybrid + rerank
+- [x] Contextual retrieval code (`RAG_CONTEXTUAL=true`, own collection `docs_ctx`, cached in `.cache/contexts.json`)
+- [ ] Time contextual retrieval: `.\.venv\Scripts\rag.exe time-context data/sample`, tell me the estimate, ask before the full run
+- [ ] Model comparison (ask before downloading). Options checked on ollama.com 2026-11-27:
+      smaller `qwen3.5:2b` (2.7–3.1 GB) or `qwen3:1.7b` (1.4 GB, text only);
+      larger `qwen3:8b` (5.2 GB, text only) or `qwen3.5:9b` (6.6–7.6 GB, tight on 16 GB RAM)
 - [ ] Keep only changes that `eval/results.md` shows help; record the decisions
+
+**To resume** (each full run takes about 45 min; start it in the background and don't let the laptop sleep):
+```powershell
+$env:RAG_RETRIEVAL='hybrid'; $env:RAG_RERANK='false'; .\.venv\Scripts\python.exe eval/run_eval.py --label hybrid
+$env:RAG_RETRIEVAL='hybrid'; $env:RAG_RERANK='true';  .\.venv\Scripts\python.exe eval/run_eval.py --label hybrid+rerank
+```
+Note: each run overwrites `eval/hand_grading.md`. Make the runner write `hand_grading_<label>.md` first.
 
 ## Phase 4 — Chat UI
 - [ ] Streamlit page: upload documents

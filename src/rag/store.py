@@ -18,6 +18,16 @@ class Hit:
     score: float
 
 
+def _to_chunk(payload: dict) -> Chunk:
+    return Chunk(
+        payload["chunk_id"],
+        payload["source"],
+        payload["page"],
+        payload["text"],
+        payload.get("context", ""),  # older indexes have no context field
+    )
+
+
 def point_id(chunk_id: str) -> str:
     """Qdrant needs UUID ids; derive a stable one from our readable chunk id."""
     return str(uuid.uuid5(_NAMESPACE, chunk_id))
@@ -57,6 +67,7 @@ class VectorStore:
                     "source": c.source,
                     "page": c.page,
                     "text": c.text,
+                    "context": c.context,
                 },
             )
             for c, v in zip(chunks, vectors, strict=True)
@@ -66,15 +77,19 @@ class VectorStore:
 
     def search(self, vector: list[float], k: int) -> list[Hit]:
         res = self.client.query_points(self.collection, query=vector, limit=k, with_payload=True)
-        return [
-            Hit(
-                Chunk(
-                    p.payload["chunk_id"], p.payload["source"], p.payload["page"], p.payload["text"]
-                ),
-                p.score,
+        return [Hit(_to_chunk(p.payload), p.score) for p in res.points]
+
+    def all_chunks(self) -> list[Chunk]:
+        """Every stored chunk (used to build the BM25 keyword index)."""
+        chunks: list[Chunk] = []
+        offset = None
+        while True:
+            points, offset = self.client.scroll(
+                self.collection, limit=256, offset=offset, with_payload=True
             )
-            for p in res.points
-        ]
+            chunks += [_to_chunk(p.payload) for p in points]
+            if offset is None:
+                return sorted(chunks, key=lambda c: c.chunk_id)
 
     def count(self) -> int:
         return self.client.count(self.collection).count

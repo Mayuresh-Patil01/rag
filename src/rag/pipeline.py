@@ -11,7 +11,7 @@ from rag.config import Settings
 from rag.embed import Embedder, SentenceTransformerEmbedder
 from rag.generate import Generation, generate
 from rag.ingest import chunk_pages, find_files, load_file
-from rag.retrieve import retrieve
+from rag.retrieve import build_retriever
 from rag.store import Hit, VectorStore
 
 
@@ -35,10 +35,14 @@ class Answer:
 
 
 def ingest(
-    folder: str | Path, settings: Settings, embedder: Embedder | None = None
+    folder: str | Path,
+    settings: Settings,
+    embedder: Embedder | None = None,
+    progress: Callable[[int, int, float], None] | None = None,
 ) -> IngestReport:
+    """Chunk, (optionally) contextualize, embed and store every file in `folder`."""
     embedder = embedder or SentenceTransformerEmbedder(settings.embed_model)
-    store = VectorStore(settings.qdrant_path, settings.collection, embedder.dim)
+    store = VectorStore(settings.qdrant_path, settings.active_collection, embedder.dim)
     files, total, skipped = 0, 0, []
     try:
         for path in find_files(folder):
@@ -49,7 +53,18 @@ def ingest(
             if not chunks:
                 skipped.append(path.name)  # e.g. a scanned PDF with no text layer
                 continue
-            vectors = embedder.embed_documents([c.text for c in chunks])
+            if settings.contextual:
+                from rag.contextualize import ContextCache, add_context, ollama_writer
+
+                chunks = add_context(
+                    chunks,
+                    ollama_writer(settings.llm_model, settings.ollama_host, settings.num_ctx),
+                    embedder.count_tokens,
+                    ContextCache(settings.context_cache),
+                    settings.llm_model,
+                    progress,
+                )
+            vectors = embedder.embed_documents([c.search_text for c in chunks])
             store.delete_source(path.name)
             store.add(chunks, vectors)
             files += 1
@@ -66,9 +81,9 @@ def ask(
     on_token: Callable[[str], None] | None = None,
 ) -> Answer:
     embedder = embedder or SentenceTransformerEmbedder(settings.embed_model)
-    store = VectorStore(settings.qdrant_path, settings.collection, embedder.dim)
+    store = VectorStore(settings.qdrant_path, settings.active_collection, embedder.dim)
     try:
-        hits = retrieve(question, embedder, store, settings.top_k)
+        hits = build_retriever(embedder, store, settings).search(question, settings.top_k)
     finally:
         store.close()
     gen = generate(

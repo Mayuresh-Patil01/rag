@@ -38,6 +38,22 @@ class Settings:
     chunk_tokens: int = 500
     chunk_overlap: int = 60
     top_k: int = 5
+    # Phase 3 switches
+    retrieval: str = "vector"  # "vector" or "hybrid" (BM25 + vector, merged with RRF)
+    candidates: int = 40  # how many chunks each search list returns before merging/reranking
+    rerank: bool = False
+    rerank_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    contextual: bool = False  # use the contextual-retrieval index (built by `rag ingest`)
+    context_cache: str = ".cache/contexts.json"
+
+    @property
+    def active_collection(self) -> str:
+        """Contextual chunks live in their own collection, so switching back is instant."""
+        return f"{self.collection}_ctx" if self.contextual else self.collection
+
+
+def _bool(raw: str) -> bool:
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
 _ENV_KEYS = {
@@ -51,6 +67,12 @@ _ENV_KEYS = {
     "chunk_tokens": ("RAG_CHUNK_TOKENS", int),
     "chunk_overlap": ("RAG_CHUNK_OVERLAP", int),
     "top_k": ("RAG_TOP_K", int),
+    "retrieval": ("RAG_RETRIEVAL", str),
+    "candidates": ("RAG_CANDIDATES", int),
+    "rerank": ("RAG_RERANK", _bool),
+    "rerank_model": ("RAG_RERANK_MODEL", str),
+    "contextual": ("RAG_CONTEXTUAL", _bool),
+    "context_cache": ("RAG_CONTEXT_CACHE", str),
 }
 
 

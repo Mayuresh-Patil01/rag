@@ -26,3 +26,17 @@ grading itself, so check it against the hand grades in `eval/hand_grading.md`.
 Hand-grade `eval/hand_grading.md` yourself to check.
 
 **Speed:** median 53 s to the first word, 60 s total. Reading the ~2,400-token prompt dominates.
+| hybrid | 2026-11-27 | qwen3.5:4b, hybrid, chunk 500, top_k 5 | 97% | 0.83 | 97% | 94% | 100% | 0% | 94% | 56s | 64s |
+
+## Phase 3: retrieval-only comparison (2026-11-27, no LLM, 33 answerable questions)
+
+| Setup | Recall@1 | Recall@3 | Recall@5 | MRR | Search time | Misses (rank) |
+|---|---|---|---|---|---|---|
+| vector (baseline) | 64% | 91% | 94% | 0.78 | 0.02 s | ada-03 (6), ada-11 (8) |
+| hybrid (BM25 + vector, RRF) | 73% | 94% | **97%** | 0.83 | 0.02 s | ada-05 (9) |
+| vector + rerank | 76% | 94% | 94% | **0.86** | 3.5 s | ada-12 (6), ada-14 (10) |
+| hybrid + rerank | 76% | 94% | 94% | **0.86** | 4.7 s | ada-12 (6), ada-14 (10) |
+
+Takeaway so far: hybrid is free and finds more passages. Rerank ranks the right passage first more often,
+but pushes two others out of the top 5. One question = 3 points, so the differences are small.
+Full answer-quality runs are still needed before deciding.

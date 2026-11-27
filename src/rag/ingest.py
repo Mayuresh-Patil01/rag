@@ -30,6 +30,12 @@ class Chunk:
     source: str
     page: int | None
     text: str
+    context: str = ""  # optional 1-2 sentences written by the LLM (contextual retrieval)
+
+    @property
+    def search_text(self) -> str:
+        """What gets embedded and keyword-indexed: context (if any) + the chunk."""
+        return f"{self.context}\n\n{self.text}" if self.context else self.text
 
 
 # ---------- loading ----------
