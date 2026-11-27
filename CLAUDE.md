@@ -14,6 +14,8 @@ python -m venv .venv; .\.venv\Scripts\python.exe -m pip install -e . pytest ruff
 .\.venv\Scripts\rag.exe ingest data/sample
 .\.venv\Scripts\rag.exe ask "question"
 .\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe eval/run_eval.py --retrieval-only        # ~1 min, no LLM
+.\.venv\Scripts\python.exe eval/run_eval.py --label <name>          # ~50 min on CPU, run in background
 .\.venv\Scripts\ruff.exe format src tests; .\.venv\Scripts\ruff.exe check src tests
 ```
 `git push` only works from the user's own terminal (GitHub sign-in lives there).

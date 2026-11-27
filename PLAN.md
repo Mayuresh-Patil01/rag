@@ -86,14 +86,20 @@ A new question takes about 54 s to the first word and about 74 s in total. Nearl
 model *reading* the ~2,400-token prompt (about 46 tokens/s); writing runs at about 6 tokens/s.
 Ideas to measure in Phase 3: smaller chunks (~300 tokens), top_k 4, text-only `qwen3:4b`.
 
-## Phase 2 — Measure it
-- [ ] `eval/golden.jsonl`: 25–40 questions from the sample docs, including a few unanswerable ones
-- [ ] `run_eval.py`: retrieval recall@5 and MRR (no LLM)
-- [ ] Citation validity rate
-- [ ] Correct "I couldn't find that" rate on unanswerable questions
-- [ ] Answer correctness judged by the local model
-- [ ] Print 10 random answers for me to grade by hand
-- [ ] Save the baseline table in `eval/results.md`
+## Phase 2 — Measure it ✅
+- [x] `eval/golden.jsonl`: 39 questions (33 answerable, 6 unanswerable). Each one records the file, page and an
+      exact evidence quote, so "the right passage" doesn't depend on how the text is chunked
+- [x] `run_eval.py`: retrieval recall@5 and MRR@10 (no LLM; `--retrieval-only` takes about 1 min)
+- [x] Citation validity rate, plus "cites the right passage" (the cited chunk contains the evidence)
+- [x] Correct "I couldn't find that" rate on unanswerable questions, plus the wrong-refusal rate
+- [x] Answer correctness judged by the local model
+- [x] 10 random answers written to `eval/hand_grading.md` for me to grade by hand
+- [x] Baseline table in `eval/results.md`
+
+**Baseline:** recall@5 94%, MRR 0.78, citations valid 100%, cites right passage 94%,
+refuses unanswerable 100%, wrongly refuses 3%, judge correct 91%, median 53 s to first word.
+Both misses are retrieval misses (rank 6 and 8). Phase 3 should aim to raise **MRR** without losing the refusals.
+Also seen: the refusal detector misses refusals the model words in its own way ("the documents do not state…").
 
 ## Phase 3 — Improve retrieval (one change at a time, each behind a config switch)
 - [ ] Hybrid search: BM25 (`rank_bm25`) + vector, merged with reciprocal rank fusion → measure
