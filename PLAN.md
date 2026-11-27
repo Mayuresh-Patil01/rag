@@ -60,7 +60,7 @@ tests/          unit tests for chunking, retrieval, citations
 
 ## Phase 0 — Project setup
 - [x] Write PLAN.md and CLAUDE.md
-- [ ] Install prerequisites: `uv`, Ollama, (optional) GitHub CLI `gh`
+- [x] Install prerequisites: `uv`, Ollama, (optional) GitHub CLI `gh`
 - [ ] Install the Superpowers plugin (coding kit)
 - [x] Connect to the private GitHub repo and push
 
