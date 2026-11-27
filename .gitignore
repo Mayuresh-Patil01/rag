@@ -1,0 +1,26 @@
+# Secrets / config
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Local data, models, caches (never commit)
+qdrant_data/
+.qdrant/
+models/
+.cache/
+hf_cache/
+eval/runs/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
