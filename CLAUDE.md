@@ -18,7 +18,7 @@ python -m venv .venv; .\.venv\Scripts\python.exe -m pip install -e . pytest ruff
 .\.venv\Scripts\python.exe eval/run_eval.py --label <name>          # ~50 min on CPU, run in background
 .\.venv\Scripts\ruff.exe format src tests; .\.venv\Scripts\ruff.exe check src tests
 ```
-`git push` only works from the user's own terminal (GitHub sign-in lives there).
+`git push` from Claude's shell failed at first (no GitHub sign-in) but worked on 2026-11-27. Push only when asked.
 
 ## Summary of decisions
 - Python 3.11+ with `uv`; `ruff`; `pytest`. No LangChain/LlamaIndex: plain modules in `src/rag/`.

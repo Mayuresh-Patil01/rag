@@ -107,16 +107,17 @@ Also seen: the refusal detector misses refusals the model words in its own way (
 - [x] Retrieval-only comparison of all 4 setups (in `eval/results.md`)
 - [x] Full eval run: hybrid. On in `.env` provisionally: ahead of baseline by one question (32 vs 31 of 33), within noise
 - [x] Full eval run: hybrid + rerank. **Not adopted**: higher MRR but worse answers (31 of 33)
-- [ ] **RESUME HERE:** strip source footnote markers like [35] from the prompt (they collide with our citations) and
-      detect paraphrased refusals, then re-run baseline and hybrid
+- [x] Strip source footnote markers like [35] from the prompt and detect paraphrased refusals; baseline and hybrid
+      re-run as `baseline-v2` (31/33) and `hybrid-v2` (32/33). Hybrid kept; only 3 questions differ (see `eval/results.md`)
+- [ ] Hybrid's ada-05 answer still invents a father inside a refusal; show the plain refusal instead of that text?
 - [x] Contextual retrieval code (`RAG_CONTEXTUAL=true`, own collection `docs_ctx`, cached in `.cache/contexts.json`)
-- [ ] Time contextual retrieval: `.\.venv\Scripts\rag.exe time-context data/sample`, tell me the estimate, ask before the full run
+- [ ] **RESUME HERE:** time contextual retrieval: `.\.venv\Scripts\rag.exe time-context data/sample`, tell me the estimate, ask before the full run
 - [ ] Model comparison (ask before downloading). Options checked on ollama.com 2026-11-27:
       smaller `qwen3.5:2b` (2.7–3.1 GB) or `qwen3:1.7b` (1.4 GB, text only);
       larger `qwen3:8b` (5.2 GB, text only) or `qwen3.5:9b` (6.6–7.6 GB, tight on 16 GB RAM)
 - [ ] Keep only changes that `eval/results.md` shows help; record the decisions
 
-Each full run takes about 45 min: no sleep and nothing else heavy running. Runs overwrite `eval/hand_grading.md`.
+Each full run takes about 45 min: no sleep and nothing else heavy running. Each run writes `eval/hand_grading_<label>.md` and refuses to overwrite an existing one.
 
 ## Phase 4 — Chat UI
 - [ ] Streamlit page: upload documents
