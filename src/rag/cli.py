@@ -105,10 +105,12 @@ def cmd_ask(args: argparse.Namespace) -> int:
 
     if check.status == "uncited":
         print("WARNING: the answer cites no sources, so it may not come from your documents.")
+    elif check.status == "soft_refusal":
+        print("WARNING: the model says your documents don't answer this; ignore any extra claims.")
     elif check.status == "invalid":
         print(f"WARNING: the answer cites sources that don't exist: {check.invalid}")
 
-    if check.status != "not_found" and check.valid:
+    if check.status not in {"not_found", "soft_refusal"} and check.valid:
         print("Sources:")
         for n in check.valid:
             hit = answer.hits[n - 1]

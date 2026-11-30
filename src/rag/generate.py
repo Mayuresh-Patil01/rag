@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from rag.citations import NOT_FOUND
+from rag.citations import NOT_FOUND, defuse_brackets
 from rag.ingest import Chunk
 
 SYSTEM_PROMPT = f"""You answer questions using ONLY the numbered sources provided.
@@ -22,7 +22,9 @@ def source_label(chunk: Chunk) -> str:
 
 
 def build_prompt(question: str, chunks: list[Chunk]) -> str:
-    blocks = [f"[{i}] ({source_label(c)})\n{c.text}" for i, c in enumerate(chunks, 1)]
+    blocks = [
+        f"[{i}] ({source_label(c)})\n{defuse_brackets(c.text)}" for i, c in enumerate(chunks, 1)
+    ]
     return "Sources:\n\n" + "\n\n".join(blocks) + f"\n\nQuestion: {question}\nAnswer:"
 
 

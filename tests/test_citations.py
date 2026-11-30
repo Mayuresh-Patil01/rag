@@ -1,4 +1,11 @@
-from rag.citations import NOT_FOUND, check_citations, cited_numbers, is_not_found
+from rag.citations import (
+    NOT_FOUND,
+    check_citations,
+    cited_numbers,
+    defuse_brackets,
+    is_not_found,
+    is_refusal,
+)
 from rag.generate import build_prompt
 from rag.ingest import Chunk
 
@@ -46,3 +53,24 @@ def test_prompt_numbers_chunks_and_shows_pages():
     assert "[1] (a.pdf, page 2)\nAlpha." in prompt
     assert "[2] (b.md)\nBeta." in prompt
     assert prompt.endswith("Question: What?\nAnswer:")
+
+
+def test_reworded_refusal_is_not_a_valid_answer():
+    a = "The provided documents do not state whom Ada married. Her father was X [5]."
+    assert is_refusal(a)
+    assert check_citations(a, 5).status == "soft_refusal"
+    assert is_refusal("The sources don\u2019t explicitly mention it.")
+
+
+def test_partial_answers_and_normal_negatives_are_not_refusals():
+    assert not is_refusal("Ada married in 1835 [1]. The documents do not state the church.")
+    assert not is_refusal("The document does not need a summary line [1].")
+    assert not is_refusal("Reef 2050 does not include climate measures [1].")
+
+
+def test_source_footnotes_cannot_look_like_citations():
+    assert defuse_brackets("later 1840s.[35] Then (x)[1][2, 3] end") == "later 1840s. Then (x) end"
+    assert defuse_brackets("x = items[0]") == "x = items(0)"
+    prompt = build_prompt("Q?", [Chunk("a:0:0", "a", None, "word[1] fact.[2]")])
+    assert cited_numbers(prompt) == [1]  # only our own source number is left
+    assert "word(1) fact." in prompt

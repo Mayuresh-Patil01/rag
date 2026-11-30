@@ -4,7 +4,7 @@
     .\\.venv\\Scripts\\python.exe eval/run_eval.py --retrieval-only     (fast, no LLM)
 
 Writes: a row in eval/results.md, 10 random answers to grade by hand in
-eval/hand_grading.md, and every raw answer to eval/runs/<time>.jsonl (git-ignored).
+eval/hand_grading_<label>.md, and every raw answer to eval/runs/<time>.jsonl (git-ignored).
 Run `rag ingest data/sample` first.
 """
 
@@ -19,7 +19,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from rag.citations import check_citations, is_not_found
+from rag.citations import check_citations, is_refusal
 from rag.config import get_settings
 from rag.embed import SentenceTransformerEmbedder
 from rag.evaluate import (
@@ -83,6 +83,11 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=7)
     args = ap.parse_args()
 
+    grading = EVAL_DIR / f"hand_grading_{args.label}.md"
+    if grading.exists() and not args.retrieval_only and not args.limit:
+        print(f"ERROR: {grading.name} exists and may hold grades. Use a new --label.")
+        return 1
+
     s = get_settings()
     items = load_golden(args.golden)[: args.limit]
     embedder = SentenceTransformerEmbedder(s.embed_model)
@@ -95,6 +100,9 @@ def main() -> int:
         return 1
 
     retriever = build_retriever(embedder, store, s)
+    runs = EVAL_DIR / "runs"
+    runs.mkdir(exist_ok=True)
+    raw = runs / f"{datetime.now():%Y%m%d-%H%M%S}-{args.label}.jsonl"
     rows = []
     started = time.perf_counter()
     for n, it in enumerate(items, 1):
@@ -121,7 +129,7 @@ def main() -> int:
                 temperature=s.temperature,
             )
             check = check_citations(gen.text, len(ctx))
-            refused = is_not_found(gen.text)
+            refused = is_refusal(gen.text)
             right_passage = any(is_relevant(ctx[i - 1], it) for i in check.valid)
             verdict = None
             if it.answerable and not refused:
@@ -147,6 +155,8 @@ def main() -> int:
                 overflow=gen.context_overflow,
             )
         rows.append(row)
+        with raw.open("a", encoding="utf-8") as f:  # saved as we go
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
         elapsed = time.perf_counter() - started
         eta = elapsed / n * (len(items) - n)
         status = "" if args.retrieval_only else f" | {row['status']}"
@@ -169,12 +179,6 @@ def main() -> int:
         if r["rank"] is None or r["rank"] > 5:
             print(f"  missed: {r['id']} (rank {r['rank']}) {r['question']}")
 
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    runs = EVAL_DIR / "runs"
-    runs.mkdir(exist_ok=True)
-    (runs / f"{stamp}-{args.label}.jsonl").write_text(
-        "\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8"
-    )
     if args.retrieval_only:
         return 0
 
@@ -198,16 +202,27 @@ def main() -> int:
     if any(r["overflow"] for r in rows):
         print("WARNING: some prompts filled num_ctx and may have been cut off")
 
+    if max(totals) > 600:
+        print(f"WARNING: slowest answer took {max(totals):.0f}s (sleep?); timings unreliable")
+    if args.limit:
+        return 0  # a quick try: don't record it
+
     setup = f"{s.llm_model}, {describe(s)}, chunk {s.chunk_tokens}, top_k {s.top_k}"
     if not RESULTS.exists():
         RESULTS.write_text(RESULTS_HEADER, encoding="utf-8")
-    with RESULTS.open("a", encoding="utf-8") as f:
-        f.write(
-            f"| {args.label} | {datetime.now():%Y-%m-%d} | {setup} | {pct(m['recall@5'])} | "
-            f"{m['mrr']:.2f} | {pct(m['citations_valid'])} | {pct(m['right_passage'])} | "
-            f"{pct(m['refuses_unanswerable'])} | {pct(m['wrong_refusals'])} | "
-            f"{pct(m['judge_correct'])} | {secs(ttfts)} | {secs(totals)} |\n"
-        )
+    new_row = (
+        f"| {args.label} | {datetime.now():%Y-%m-%d} | {setup} | {pct(m['recall@5'])} | "
+        f"{m['mrr']:.2f} | {pct(m['citations_valid'])} | {pct(m['right_passage'])} | "
+        f"{pct(m['refuses_unanswerable'])} | {pct(m['wrong_refusals'])} | "
+        f"{pct(m['judge_correct'])} | {secs(ttfts)} | {secs(totals)} |"
+    )
+    # insert after the last row of the first table (notes may follow it)
+    lines = RESULTS.read_text(encoding="utf-8").splitlines()
+    at = next(i for i, line in enumerate(lines) if line.startswith("|"))
+    while at < len(lines) and lines[at].startswith("|"):
+        at += 1
+    lines.insert(at, new_row)
+    RESULTS.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     # ---------- 10 random answers for hand grading ----------
     sample = random.Random(args.seed).sample(rows, min(10, len(rows)))
@@ -228,9 +243,9 @@ def main() -> int:
             "- **Your grade:** ",
             "",
         ]
-    (EVAL_DIR / "hand_grading.md").write_text("\n".join(lines), encoding="utf-8")
+    grading.write_text("\n".join(lines), encoding="utf-8")
     print("\n" + "\n".join(lines))
-    print(f"Saved: {RESULTS}, {EVAL_DIR / 'hand_grading.md'}")
+    print(f"Saved: {RESULTS}, {grading}")
     print(f"Run took {(time.perf_counter() - started) / 60:.0f} min.")
     return 0
 
