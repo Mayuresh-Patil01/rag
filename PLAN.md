@@ -111,7 +111,10 @@ Also seen: the refusal detector misses refusals the model words in its own way (
       re-run as `baseline-v2` (31/33) and `hybrid-v2` (32/33). Hybrid kept; only 3 questions differ (see `eval/results.md`)
 - [ ] Hybrid's ada-05 answer still invents a father inside a refusal; show the plain refusal instead of that text?
 - [x] Contextual retrieval code (`RAG_CONTEXTUAL=true`, own collection `docs_ctx`, cached in `.cache/contexts.json`)
-- [ ] **RESUME HERE:** time contextual retrieval: `.\.venv\Scripts\rag.exe time-context data/sample`, tell me the estimate, ask before the full run
+- [x] Time contextual retrieval (2026-11-30, 20 of 97 chunks): 33 s per chunk, about 54 min for all
+- [x] Full contextual run and search-only test: **not adopted** (no gain over hybrid; test has a truncation flaw, see
+      `eval/results.md`). Off by default; contexts stay cached in `.cache/`
+- [ ] **RESUME HERE:** decide on the model comparison below
 - [ ] Model comparison (ask before downloading). Options checked on ollama.com 2026-11-27:
       smaller `qwen3.5:2b` (2.7–3.1 GB) or `qwen3:1.7b` (1.4 GB, text only);
       larger `qwen3:8b` (5.2 GB, text only) or `qwen3.5:9b` (6.6–7.6 GB, tight on 16 GB RAM)

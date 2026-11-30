@@ -90,3 +90,30 @@ All 78 answers read in full by Claude (not independently graded). Key facts corr
 - **gbr-11** was marked INCORRECT by the judge in both runs although the answer agrees with the source: judge error.
 - **Timing:** no answer took over 105 s, so no sleep. I left the CPU alone, but can't rule out other load, so
   56 s vs 53 s to the first word is not a real difference.
+
+## Contextual retrieval, search-only (2026-11-30, no answer eval run)
+
+All four setups run the same day with the same code; the non-contextual rows reproduce the earlier ones.
+
+| Setup | Recall@1 | Recall@3 | Recall@5 | MRR | Misses (rank) |
+|---|---|---|---|---|---|
+| vector | 64% | 91% | 94% | 0.78 | ada-03 (6), ada-11 (8) |
+| vector + contextual | 73% | 91% | 97% | 0.83 | ada-11 (not in top 10) |
+| **hybrid (current)** | 73% | 94% | 97% | 0.83 | ada-05 (9) |
+| hybrid + contextual | 67% | 94% | 97% | 0.81 | ada-05 (6) |
+
+**Not adopted:** on top of hybrid it fixes no miss and lowers recall@1 and MRR. On top of plain vector it does
+about as well as hybrid, but takes a long model run per document set. Differences are 1-3 questions, so "no gain
+shown" rather than "harmful". Per the gate, the 45 min answer eval was skipped.
+
+**Flaw in this test:** contexts average about 63 tokens on chunks of up to 500, but bge-small reads only 512.
+For 51 of 97 chunks the embedder dropped the end of the text (about 32 tokens on average, 64 at most). BM25 was not
+affected. So this under-tests contextual vectors. A fair test needs smaller chunks (about 430 tokens), rebuilt
+contexts (another ~50 min) and its own non-contextual baseline at that size. ada-11's chunk was not cut, so
+cutting does not explain that miss.
+
+**Context quality (all 97 read, only a few checked against the source):** 8 were cut off by the 80-token
+limit. Two errors found: one calls Horsley Towers "in Nottingham" (the source chunk does not say so; another
+says Surrey) and one calls Note G "unpublished" (the chunk says it was published). One says a 2018 sale was "in
+Harvard University Library" (the source says the library holds a digitised copy). Contexts are used for search
+only: the model answers from the original chunk text.
