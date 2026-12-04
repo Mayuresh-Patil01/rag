@@ -9,7 +9,7 @@ from rag.config import get_settings
 from rag.generate import source_label
 
 
-def _check_ollama(host: str, model: str) -> str | None:
+def check_ollama(host: str, model: str) -> str | None:
     """Return an error message if Ollama isn't running or the model isn't pulled."""
     import ollama
 
@@ -28,7 +28,7 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     settings = get_settings()
     print(f"Ingesting {args.folder} (embedding model: {settings.embed_model}) ...")
     if settings.contextual:
-        if err := _check_ollama(settings.ollama_host, settings.llm_model):
+        if err := check_ollama(settings.ollama_host, settings.llm_model):
             print(err, file=sys.stderr)
             return 2
         print("Contextual retrieval is ON: the local model writes context for every chunk (slow).")
@@ -58,7 +58,7 @@ def cmd_time_context(args: argparse.Namespace) -> int:
     from rag.ingest import chunk_pages, find_files, load_file
 
     settings = get_settings()
-    if err := _check_ollama(settings.ollama_host, settings.llm_model):
+    if err := check_ollama(settings.ollama_host, settings.llm_model):
         print(err, file=sys.stderr)
         return 2
     embedder = SentenceTransformerEmbedder(settings.embed_model)
@@ -92,7 +92,7 @@ def cmd_ask(args: argparse.Namespace) -> int:
     from rag.pipeline import ask
 
     settings = get_settings()
-    if err := _check_ollama(settings.ollama_host, settings.llm_model):
+    if err := check_ollama(settings.ollama_host, settings.llm_model):
         print(err, file=sys.stderr)
         return 2
 
