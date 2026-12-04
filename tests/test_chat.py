@@ -4,6 +4,7 @@ from rag.chat import (
     MAX_UPLOAD_BYTES,
     check_upload,
     display_text,
+    escape_markdown,
     is_lock_error,
     list_documents,
     save_and_ingest,
@@ -74,3 +75,7 @@ def test_upload_is_stored_and_empty_files_are_removed(tmp_path):
     assert err is not None
     assert not (folder / "blank.txt").exists()
     assert list_documents(settings, emb) == ["notes.md"]
+
+
+def test_snippets_are_shown_as_plain_text():
+    assert escape_markdown("# Title *x* [1]") == r"\# Title \*x\* \[1\]"

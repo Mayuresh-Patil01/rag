@@ -10,6 +10,7 @@ dependencies = [
     "qdrant-client>=1.10",
     "pypdf>=4.0",
     "rank_bm25>=0.2.2",
+    "streamlit>=1.40",
 ]
 
 [project.scripts]

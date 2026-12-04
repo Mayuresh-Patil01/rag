@@ -122,10 +122,14 @@ Also seen: the refusal detector misses refusals the model words in its own way (
 
 Each full run takes about 45 min: no sleep and nothing else heavy running. Each run writes `eval/hand_grading_<label>.md` and refuses to overwrite an existing one.
 
-## Phase 4 — Chat UI
-- [ ] Streamlit page: upload documents
-- [ ] Chat with history, streamed answers
-- [ ] Sources (file + page) shown under each answer
+## Phase 4 — Chat UI ✅
+- [x] Streamlit page: upload documents (`app/streamlit_app.py`, helpers in `src/rag/chat.py`)
+- [x] Chat with history, streamed answers (each question stands alone; follow-ups are a Phase 5 extra)
+- [x] Sources (file + page) shown under each answer
+- [x] Private: no usage statistics, localhost only (`.streamlit/config.toml`); checked in the browser 2026-12-04
+
+Design and plan: `docs/superpowers/specs/2026-12-04-chat-ui-design.md`, `docs/superpowers/plans/2026-12-04-chat-ui.md`.
+The page and the CLI/evals can't use the database at the same time: close the page before running an eval.
 
 ## Phase 5 — Portfolio polish
 - [ ] README: architecture diagram, setup steps for Windows

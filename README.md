@@ -13,4 +13,12 @@ uv run rag ingest data/sample # or: .\.venv\Scripts\rag.exe ingest data/sample
 uv run rag ask "How big is the Great Barrier Reef?"
 ```
 
+### Chat page
+```powershell
+.\.venv\Scripts\streamlit.exe run app/streamlit_app.py
+```
+Opens http://localhost:8501. Add files in the sidebar (PDF, Markdown, text, up to 20 MB; saved in
+`data/uploads/`, which is git-ignored), then ask. Sources are under each answer. The page only listens on
+this computer and sends no usage statistics. Close it before running `rag ingest` or an eval.
+
 Sample documents are listed with their licences in [data/SOURCES.md](data/SOURCES.md).

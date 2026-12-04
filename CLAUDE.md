@@ -13,6 +13,7 @@ and portfolio project. **The full plan and phase checklists are in `PLAN.md`; re
 python -m venv .venv; .\.venv\Scripts\python.exe -m pip install -e . pytest ruff
 .\.venv\Scripts\rag.exe ingest data/sample
 .\.venv\Scripts\rag.exe ask "question"
+.\.venv\Scripts\streamlit.exe run app/streamlit_app.py           # chat page; close it before evals
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe eval/run_eval.py --retrieval-only        # ~1 min, no LLM
 .\.venv\Scripts\python.exe eval/run_eval.py --label <name>          # ~50 min on CPU, run in background

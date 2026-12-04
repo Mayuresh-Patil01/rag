@@ -86,3 +86,11 @@ def timing_line(gen: Generation) -> str:
 def is_lock_error(exc: Exception) -> bool:
     """Qdrant local mode lets only one program open the folder at a time."""
     return "already accessed by another instance" in str(exc)
+
+
+_MARKDOWN = set(r"\`*_{}[]()#+-.!|>~<$")
+
+
+def escape_markdown(text: str) -> str:
+    """Show document text literally on the page (a '# heading' line must not become a heading)."""
+    return "".join("\\" + ch if ch in _MARKDOWN else ch for ch in text)

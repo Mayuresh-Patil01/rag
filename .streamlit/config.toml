@@ -1,0 +1,10 @@
+# Keep everything on this computer.
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "localhost"
+maxUploadSize = 20
+
+[client]
+toolbarMode = "minimal"

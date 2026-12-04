@@ -24,3 +24,6 @@ eval/runs/
 Thumbs.db
 .vscode/
 .idea/
+
+# Phase 4 uploads (your own documents)
+data/uploads/
